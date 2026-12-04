@@ -188,7 +188,7 @@ class MeasurementSite {
             arcLength = 0.;
         } else {
             double ct = pMom.unitVec().dot(mPs.p.T()); // cos(theta) at the **previous** site
-            double radius = alpha/pS.helix.a.v[2];
+            double radius = pS.helix.alpha/pS.helix.a.v[2];   // the previous helix's own field: its kappa and phi are in that field
             XL = mPs.thickness / radLen / Math.abs(ct); // Si scattering thickness at previous site
             arcLength = -radius*phi*FastMath.sqrt(1.0 + pS.helix.a.v[4] * pS.helix.a.v[4]);
             if (debug) {

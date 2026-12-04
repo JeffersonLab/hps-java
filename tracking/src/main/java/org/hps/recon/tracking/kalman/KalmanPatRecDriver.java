@@ -639,7 +639,7 @@ public class KalmanPatRecDriver extends Driver {
                         phiK.put(clstr.getId(), kTk.scatXMillipede(clstr.getId()));
                         lamK.put(clstr.getId(), kTk.scatZMillipede(clstr.getId()));
                     }
-                    java.util.Map<Integer, double[]> gres = GblUnbiasedResiduals.compute(clstrs, phiK, lamK, gblBfac);
+                    java.util.Map<Integer, double[]> gres = GblUnbiasedResiduals.compute(clstrs, phiK, lamK, gblBfac, null);
                     if (GblUnbiasedResiduals.anyFailed(gres)) nGblFailed++;
                     TrackResidualsData gblData = GblUnbiasedResiduals.toResidualsData(trackerVolume, gres);
                     gblResiduals.add(gblData);

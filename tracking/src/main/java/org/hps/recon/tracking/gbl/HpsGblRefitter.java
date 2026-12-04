@@ -47,7 +47,10 @@ public class HpsGblRefitter {
         return fit(hits, bfac, debug, null);
     }
 
-    // refKinks: optional scatterer measurements per hit (curvilinear u, v), i.e. minus the reference trajectory's kinks
+    // Adding a refKinks argument, for the purposes of fitting a track from a reference
+    // trajectory that already has kinks. If hits are KFGBLStripClusterData and refKinks are not
+    // set, the kink prior is centered on Kalman kinks. Setting refKinks to the Kalman kinks 
+    // centers the kink corrections on zero. 
     public static FittedGblTrajectory fit(List<GBLStripClusterData> hits, double bfac, boolean debug,
             Map<Integer, double[]> refKinks) {
         // path length along trajectory

@@ -18,8 +18,7 @@ import org.lcsim.util.Driver;
 
 /**
  * Adds the GBL unbiased residuals (GblUnbiasedResiduals) of each Kalman track to an existing recon event, from the
- * stored KFGBLStripClusterData and Kalman kinks; no pattern recognition. Same output as KalmanPatRecDriver with
- * addGblResiduals. Needs a recon written with the strip data and kinks (not pass5_v9).
+ * stored KFGBLStripClusterData and Kalman kinks. Needs a recon written with the strip data and kinks.
  */
 public class GblUnbiasedResidualsDriver extends Driver {
 
@@ -50,8 +49,8 @@ public class GblUnbiasedResidualsDriver extends Driver {
                 nTracks, nNoStrips, nFailed);
     }
 
-    // track -> (millepede ID -> kink) from a kink relation (data -> track; last int is the volume)
-    private static Map<Track, Map<Integer, Double>> kinks(List<LCRelation> rels) {
+    // track -> (millepede ID -> kink) from a kink relation (TrackResidualsData)
+    public static Map<Track, Map<Integer, Double>> kinks(List<LCRelation> rels) {
         Map<Track, Map<Integer, Double>> m = new HashMap<Track, Map<Integer, Double>>();
         for (LCRelation r : rels) {
             GenericObject g = (GenericObject) r.getFrom();
@@ -90,7 +89,7 @@ public class GblUnbiasedResidualsDriver extends Driver {
             Collections.sort(s, KalmanToGBLDriver.arcLComparator);
             Map<Integer, double[]> res = GblUnbiasedResiduals.compute(s,
                     phiK.getOrDefault(trk, new HashMap<Integer, Double>()),
-                    lamK.getOrDefault(trk, new HashMap<Integer, Double>()), bfac);
+                    lamK.getOrDefault(trk, new HashMap<Integer, Double>()), bfac, null);
             if (GblUnbiasedResiduals.anyFailed(res)) nFailed++;
             int volume = trk.getTrackStates().get(0).getTanLambda() < 0 ? 1 : 0;   // as KalmanPatRecDriver
             TrackResidualsData d = GblUnbiasedResiduals.toResidualsData(volume, res);

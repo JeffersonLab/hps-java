@@ -532,7 +532,9 @@ public class KalmanInterface {
             // Direction of the track in the HPS tracking coordinate system
             // Find the momentum from the smoothed helix at the sensor location, make it a unit vector, 
             // and then transform from the B-field frame to the Kalman global tracking frame.
-            Vec momentum = site.aS.helix.getMom(0.);
+            double phiS = site.aS.helix.planeIntersect(site.m.p);   // smoothed state at the sensor plane, as in MeasurementSite.smooth
+            if (Double.isNaN(phiS)) phiS = 0.;
+            Vec momentum = site.aS.helix.getMom(phiS);
             Vec pDir= site.aS.helix.Rot.inverseRotate(momentum.unitVec());
             Hep3Vector trackDir = new BasicHep3Vector(vectorKalmanToTrk(pDir));
             clstr.setTrackDir(trackDir);
@@ -570,7 +572,7 @@ public class KalmanInterface {
             clstr.setMeasErr(uMeasErr);
             
             // Track position in local frame. First coordinate will be the predicted measurement.
-            Vec rGlb = site.aS.helix.toGlobal(site.aS.helix.atPhi(0.));
+            Vec rGlb = site.aS.helix.toGlobal(site.aS.helix.atPhi(phiS));
             Vec rLoc = site.m.toLocal(rGlb);
             Hep3Vector rLocHps = new BasicHep3Vector(localKalToHps(rLoc));
             clstr.setTrackPos(rLocHps);
@@ -1005,7 +1007,7 @@ public class KalmanInterface {
     }
        
     // Method to fill all Si hits into the SiModule objects, to feed to the pattern recognition.
-    private boolean fillAllMeasurements(EventHeader event) {
+    public boolean fillAllMeasurements(EventHeader event) {
         boolean success = false;
         eventNumber = event.getEventNumber();
 
