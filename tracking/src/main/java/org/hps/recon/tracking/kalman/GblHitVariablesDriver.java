@@ -239,7 +239,8 @@ public class GblHitVariablesDriver extends Driver {
                     rows.put(id, row);
                     nStatus[GblHitVariables.NO_STRIP_DATA]++;
                 }
-                double[] swapNone = {TrackSwapRobustData.NONE, TrackSwapRobustData.NONE, TrackSwapRobustData.NONE};
+                double[] swapNone = new double[TrackSwapRobustData.NF_HEAD];
+                Arrays.fill(swapNone, TrackSwapRobustData.NONE);
                 TrackSwapRobustData sr = new TrackSwapRobustData(volume, -1, swapNone, rows,
                         new TreeMap<Integer, double[]>(), new ArrayList<double[]>());
                 srOut.add(sr);
@@ -282,7 +283,7 @@ public class GblHitVariablesDriver extends Driver {
                     best = e.getKey();
                 }
             }
-            double[] swapOut = new double[3];
+            double[] swapOut = new double[TrackSwapRobustData.NF_HEAD];
             Map<Integer, double[]> loo = GblHitVariables.robust(prepared, pk, lk, bfac, bTarget, atIP, res, swaps, best,
                     swapOut);
 

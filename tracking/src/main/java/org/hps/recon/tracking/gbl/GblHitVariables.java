@@ -162,14 +162,15 @@ public final class GblHitVariables {
      * omega, z0, tanl): Kalman AtIP. K = da/dm from a refit with the hit moved by delta; 
      * da = change of a when the hit is removed, dchi2Hit/Kink = the measurement and kink
      * parts of that removal's dchi2 (NONE if the removal refit failed). 
-     * swapOut = {dz0, dtanl, dchi2} with the best swap (swaps entry of bestMpid) applied, NONE if bestMpid < 0.
+     * swapOut = {da[5], dchi2, sigma_j} with the best swap (swaps entry of bestMpid) applied: perigee change, chi2
+     * change and the swapped-in hit's sigma; NONE if bestMpid < 0 or the swap refit failed.
      * strips: prepared with copyWithFirstArc.
      */
     public static Map<Integer, double[]> robust(List<GBLStripClusterData> strips, Map<Integer, Double> phiK,
             Map<Integer, Double> lamK, double bfac, double bfield, HelicalTrackFit atIP, Map<Integer, double[]> res,
             Map<Integer, double[]> swaps, int bestMpid, double[] swapOut) {
         Map<Integer, double[]> out = new TreeMap<Integer, double[]>();
-        swapOut[0] = swapOut[1] = swapOut[2] = NONE;
+        Arrays.fill(swapOut, NONE);
         List<GBLStripClusterData> base = copy(strips);
         FittedGblTrajectory full = null;
         double[] p0 = null;
@@ -239,9 +240,9 @@ public final class GblHitVariables {
         if (f == null) return out;
         double[] p = perigee(f, atIP, bfield);
         if (p == null) return out;
-        swapOut[0] = p[3] - p0[3];
-        swapOut[1] = p[4] - p0[4];
-        swapOut[2] = full.get_chi2() - f.get_chi2();
+        for (int i = 0; i < 5; i++) swapOut[i] = p[i] - p0[i];
+        swapOut[5] = full.get_chi2() - f.get_chi2();
+        swapOut[6] = sw[3];
         return out;
     }
 

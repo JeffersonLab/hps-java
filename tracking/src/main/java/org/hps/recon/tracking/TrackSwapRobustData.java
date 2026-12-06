@@ -12,24 +12,25 @@ import org.lcsim.event.GenericObject;
  * Includes also per-site gbl kinks and priors, which are stored only for V0 legs.
  * ints = [version, volume, bestSwapMpid, nHit, nSite, nCand, (mpid, status, nOther) x nHit, (mpid) x nSite,
  *         (mpid, nStrips, shared) x nCand];
- * floats = [swapDz0, swapDtanl, swapDchi2, (gain, altChi2, K[5], da[5], dchi2Hit, dchi2Kink) x nHit,
+ * floats = [swapDa[5], swapDchi2, swapSigma, (gain, altChi2, K[5], da[5], dchi2Hit, dchi2Kink) x nHit,
  *           (kinkLambda, kinkPhi, theta0) x nSite, (dv, sigma, time, rawCharge) x nCand].
  * gain = dchi2 - min_j chi2_j over the other hits on the sensor (nOther of them); K = d(perigee)/d(meas); da = perigee
  * (d0, phi0, omega, z0, tanl) change when the hit is removed, dchi2Hit/Kink its measurement and kink parts; status as
  * GblHitVariables; sites = every site (holes too): fitted kinks and scattering prior width; candidates = other hits
- * with chi2_j < GblHitVariables.CAND_CHI2, dv = v_j - m. NONE where not computable, bestSwapMpid = -1 if none.
+ * with chi2_j < GblHitVariables.CAND_CHI2, dv = v_j - m. Best swap: perigee change swapDa, chi2 change and the
+ * swapped-in hit's sigma. NONE where not computable, bestSwapMpid = -1 if none.
  */
 public class TrackSwapRobustData implements GenericObject {
 
     public static final int VERSION = 1;
     public static final float NONE = -999.f;
-    public static final int NI_HEAD = 6, NI_HIT = 3, NI_CAND = 3, NF_HEAD = 3, NF_HIT = 14, NF_SITE = 3, NF_CAND = 4;
+    public static final int NI_HEAD = 6, NI_HIT = 3, NI_CAND = 3, NF_HEAD = 7, NF_HIT = 14, NF_SITE = 3, NF_CAND = 4;
 
     private final List<Integer> ints = new ArrayList<Integer>();
     private final List<Float> floats = new ArrayList<Float>();
 
     /**
-     * swapOut = {dz0, dtanl, dchi2} of the best swap; hits: millepede ID -> {gain, altChi2, K[5], da[5], dchi2Hit,
+     * swapOut = {da[5], dchi2, sigma} of the best swap; hits: millepede ID -> {gain, altChi2, K[5], da[5], dchi2Hit,
      * dchi2Kink, status, nOther}; sites: millepede ID -> {kinkLambda, kinkPhi, theta0}; cands: {mpid, nStrips, shared,
      * dv, sigma, time, rawCharge} (may be empty).
      */
@@ -41,7 +42,7 @@ public class TrackSwapRobustData implements GenericObject {
         ints.add(hits.size());
         ints.add(sites.size());
         ints.add(cands.size());
-        for (int i = 0; i < 3; i++) floats.add((float) swapOut[i]);
+        for (int i = 0; i < NF_HEAD; i++) floats.add((float) swapOut[i]);
         for (Map.Entry<Integer, double[]> e : hits.entrySet()) {
             double[] h = e.getValue();
             ints.add(e.getKey());
@@ -67,9 +68,11 @@ public class TrackSwapRobustData implements GenericObject {
     public int getVersion() { return ints.get(0); }
     public int getVolume() { return ints.get(1); }
     public int getBestSwapMpid() { return ints.get(2); }
-    public float getSwapDz0() { return floats.get(0); }
-    public float getSwapDtanl() { return floats.get(1); }
-    public float getSwapDchi2() { return floats.get(2); }
+    public float getSwapDa(int k) { return floats.get(k); }   // k = 0..4: d0, phi0, omega, z0, tanl
+    public float getSwapDz0() { return floats.get(3); }
+    public float getSwapDtanl() { return floats.get(4); }
+    public float getSwapDchi2() { return floats.get(5); }
+    public float getSwapSigma() { return floats.get(6); }
 
     // hits; k = 0..4 (d0, phi0, omega, z0, tanl)
     public int getNHits() { return ints.get(3); }
