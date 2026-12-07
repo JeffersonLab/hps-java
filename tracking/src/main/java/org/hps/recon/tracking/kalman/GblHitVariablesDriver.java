@@ -136,13 +136,14 @@ public class GblHitVariablesDriver extends Driver {
                 ? GblUnbiasedResidualsDriver.kinks(event.get(LCRelation.class, zKinkRelationsName))
                 : new HashMap<Track, Map<Integer, Double>>();
 
-        // every strip hit per sensor, in the Kalman frame of the strip data
+        // every strip hit per sensor, in the Kalman frame of the strip data; key 100 * half + millepede ID
         Map<Integer, List<Measurement>> sensorHits = new HashMap<Integer, List<Measurement>>();
         KI.clearInterface();
         if (KI.fillAllMeasurements(event))
             for (SiModule mod : KI.getSiModuleList())
                 for (Measurement m : mod.hits)
-                    sensorHits.computeIfAbsent(mpid(KI.getHpsHit(m)), k -> new ArrayList<Measurement>()).add(m);
+                    sensorHits.computeIfAbsent(100 * mod.topBottom + mpid(KI.getHpsHit(m)), k -> new ArrayList<Measurement>())
+                            .add(m);
 
         List<LCRelation> fits = new ArrayList<LCRelation>();
         if (event.hasCollection(LCRelation.class, fittedHitsName)) fits = event.get(LCRelation.class, fittedHitsName);
@@ -258,7 +259,8 @@ public class GblHitVariablesDriver extends Driver {
                 List<double[]> o = new ArrayList<double[]>();
                 List<TrackerHit> oh = new ArrayList<TrackerHit>();
                 boolean found = false;
-                for (Measurement m : sensorHits.getOrDefault(st.getId(), Collections.<Measurement>emptyList())) {
+                for (Measurement m : sensorHits.getOrDefault(100 * st.getVolume() + st.getId(),
+                        Collections.<Measurement>emptyList())) {
                     TrackerHit h = KI.getHpsHit(m);
                     if (h == own.get(st.getId())) {
                         found = Math.abs(m.v - st.getMeas()) < 1e-6;
