@@ -211,7 +211,7 @@ public class KalmanToGBLDriver extends Driver {
 
     }
     
-    static Comparator<GBLStripClusterData>  arcLComparator = new Comparator<GBLStripClusterData>() {
+    public static Comparator<GBLStripClusterData>  arcLComparator = new Comparator<GBLStripClusterData>() {
         
         public int compare(GBLStripClusterData strip1, GBLStripClusterData strip2) {
             return strip1.getId() - strip2.getId();

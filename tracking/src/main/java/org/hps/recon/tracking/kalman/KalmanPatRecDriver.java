@@ -21,6 +21,7 @@ import org.hps.recon.tracking.TrackResidualsData;
 import org.hps.recon.tracking.MaterialSupervisor.ScatteringDetectorVolume;
 import org.hps.recon.tracking.MaterialSupervisor.SiStripPlane;
 import org.hps.recon.tracking.gbl.GBLStripClusterData;
+import org.hps.recon.tracking.gbl.GblUnbiasedResiduals;
 import org.hps.recon.tracking.TrackUtils;
 import org.hps.recon.tracking.TrackStateUtils;
 import org.hps.util.Pair;
@@ -122,6 +123,10 @@ public class KalmanPatRecDriver extends Driver {
     private Level logLevel = Level.WARNING;     // Set log level from steering
     private boolean addKinks;
     private boolean addResiduals;               // If true add the hit-on-track residuals to the LCIO event
+    private boolean addGblResiduals;            // If true add the GBL (with Kalman kinks) unbiased residuals
+    private double gblBfac = 0.;                // GBL field factor, fieldConversion * |B|
+    private int nGblFailed = 0;                 // tracks with a failed GBL fit or degenerate hit
+    private double gblTime = 0.;                // ms spent in the GBL unbiased residuals
     private List<HpsSiSensor> sensors = null;   // List of tracker sensors
     
 
@@ -161,6 +166,10 @@ public class KalmanPatRecDriver extends Driver {
         addResiduals = input;
     }
 
+    public void setAddGblResiduals(boolean input) {
+        addGblResiduals = input;
+    }
+
     public void setDoForLayer(boolean input) {
         doForLayer = input;
     }
@@ -175,6 +184,7 @@ public class KalmanPatRecDriver extends Driver {
     
     @Override
     public void detectorChanged(Detector det) {
+        gblBfac = org.lcsim.constants.Constants.fieldConversion * Math.abs(TrackUtils.getBField(det).magnitude());
         logger = Logger.getLogger(KalmanPatRecDriver.class.getName());
         if (logLevel != null) {
             logger.setLevel(logLevel);
@@ -381,8 +391,10 @@ public class KalmanPatRecDriver extends Driver {
         List<LCRelation> trackResidualsRelations = new ArrayList<LCRelation>();
 	List<TrackIntersectData> trackIntersects = new ArrayList<TrackIntersectData>();
 	List<LCRelation> trackIntersectsRelations = new ArrayList<LCRelation>();
+        List<TrackResidualsData> gblResiduals = new ArrayList<TrackResidualsData>();
+        List<LCRelation> gblResidualsRelations = new ArrayList<LCRelation>();
 
-	ArrayList<KalTrack>[] kPatList = prepareTrackCollections(event, outputFullTracks, trackDataCollection, trackDataRelations, allClstrs, gblStripClusterDataRelations,trackXKinks,trackXKinksRelations,trackZKinks,trackZKinksRelations,trackResiduals, trackResidualsRelations, trackIntersects, trackIntersectsRelations);
+	ArrayList<KalTrack>[] kPatList = prepareTrackCollections(event, outputFullTracks, trackDataCollection, trackDataRelations, allClstrs, gblStripClusterDataRelations,trackXKinks,trackXKinksRelations,trackZKinks,trackZKinksRelations,trackResiduals, trackResidualsRelations, trackIntersects, trackIntersectsRelations, gblResiduals, gblResidualsRelations);
 
         int flag = 1 << LCIOConstants.TRBIT_HITS;
         event.put(outputFullTrackCollectionName, outputFullTracks, Track.class, flag);
@@ -403,6 +415,11 @@ public class KalmanPatRecDriver extends Driver {
             event.put("KFUnbiasResRelations",trackResidualsRelations, LCRelation.class,0);
 	    event.put("KFUnbiasInt", trackIntersects, TrackIntersectData.class, 0);
 	    event.put("KFUnbiasIntRelations", trackIntersectsRelations, LCRelation.class, 0);       
+        }
+
+        if (addGblResiduals) {
+            event.put("KFGblUnbiasRes", gblResiduals, TrackResidualsData.class, 0);
+            event.put("KFGblUnbiasResRelations", gblResidualsRelations, LCRelation.class, 0);
         }
 
         if (kPlot != null) {
@@ -440,7 +457,8 @@ public class KalmanPatRecDriver extends Driver {
 							  List<TrackResidualsData> trackXKinks, List<LCRelation> trackXKinksRelations,
 							  List<TrackResidualsData> trackZKinks, List<LCRelation> trackZKinksRelations,
                                                           List<TrackResidualsData> trackResiduals, List<LCRelation> trackResidualsRelations,
-                                                          List<TrackIntersectData> trackIntersects, List<LCRelation> trackIntersectsRelations
+                                                          List<TrackIntersectData> trackIntersects, List<LCRelation> trackIntersectsRelations,
+                                                          List<TrackResidualsData> gblResiduals, List<LCRelation> gblResidualsRelations
                                                           ) {
         
         int evtNumb = event.getEventNumber();
@@ -612,6 +630,22 @@ public class KalmanPatRecDriver extends Driver {
                 TrackResidualsData kinkZData = new TrackResidualsData(trackerVolume,layers,Zkinks,sigmas);
 		trackZKinks.add(kinkZData);
 		trackZKinksRelations.add(new BaseLCRelation(kinkZData, KalmanTrackHPS));
+
+                // GBL unbiased residuals, Kalman kinks keyed by millepede ID
+                if (addGblResiduals) {
+                    long tGbl = System.nanoTime();
+                    java.util.Map<Integer, Double> phiK = new java.util.HashMap<>(), lamK = new java.util.HashMap<>();
+                    for (GBLStripClusterData clstr : clstrs) {
+                        phiK.put(clstr.getId(), kTk.scatXMillipede(clstr.getId()));
+                        lamK.put(clstr.getId(), kTk.scatZMillipede(clstr.getId()));
+                    }
+                    java.util.Map<Integer, double[]> gres = GblUnbiasedResiduals.compute(clstrs, phiK, lamK, gblBfac, null);
+                    if (GblUnbiasedResiduals.anyFailed(gres)) nGblFailed++;
+                    TrackResidualsData gblData = GblUnbiasedResiduals.toResidualsData(trackerVolume, gres);
+                    gblResiduals.add(gblData);
+                    gblResidualsRelations.add(new BaseLCRelation(gblData, KalmanTrackHPS));
+                    gblTime += (System.nanoTime() - tGbl) / 1.0e6;
+                }
             } // end of loop on tracks
         } // end of loop on trackers
         
@@ -639,6 +673,9 @@ public class KalmanPatRecDriver extends Driver {
             evtTime = plottingTime/(double)nEvents;
             System.out.format("                              Kalman Plotting Time per event = %9.4f ms\n", evtTime);
         }
+        if (addGblResiduals)
+            System.out.format("                              GBL unbiased residuals: time per event = %9.4f ms; tracks with a failed fit or hit = %d\n",
+                    gblTime / (double) nEvents, nGblFailed);
         KI.summary();
     }
     

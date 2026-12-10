@@ -44,6 +44,15 @@ public class HpsGblRefitter {
     // }
 
     public static FittedGblTrajectory fit(List<GBLStripClusterData> hits, double bfac, boolean debug) {
+        return fit(hits, bfac, debug, null);
+    }
+
+    // Adding a refKinks argument, for the purposes of fitting a track from a reference
+    // trajectory that already has kinks. If hits are KFGBLStripClusterData and refKinks are not
+    // set, the kink prior is centered on Kalman kinks. Setting refKinks to the Kalman kinks 
+    // centers the kink corrections on zero. 
+    public static FittedGblTrajectory fit(List<GBLStripClusterData> hits, double bfac, boolean debug,
+            Map<Integer, double[]> refKinks) {
         // path length along trajectory
         double s = 0.;
         int iLabel;
@@ -192,6 +201,10 @@ public class HpsGblRefitter {
             // Add scatterer in curvilinear frame to the point
             // no direction in this frame
             Vector scat = new Vector(2);
+            if (refKinks != null && refKinks.containsKey(strip.getId())) {
+                scat.set(0, refKinks.get(strip.getId())[0]);
+                scat.set(1, refKinks.get(strip.getId())[1]);
+            }
             // Scattering angle in the curvilinear frame
             // Note the cosLambda to correct for the projection in the phi direction
             Vector scatErr = new Vector(2);
